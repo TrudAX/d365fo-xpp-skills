@@ -1,6 +1,6 @@
 ---
 name: d365-xpp-conventions
-description: Conventions for creating Dynamics 365 Finance & Operations (D365 F&O, AX7) X++ elements as metadata XML - new tables and table fields, EDTs, table relations, setup forms (simple list, list and details with a tabular grid), RunBase dialog and batch classes, table/form/enum extensions, Chain of Command and event handler classes, menu items and security privileges. Use this before writing the XML whenever you create a table, add fields to a table or table extension, create a form, an extension or extension class, a RunBase/RunBaseBatch class or other periodic operation, a menu item or a privilege - even when the user only says "create a table for X", "add a field", or "make a job that updates Y".
+description: Conventions for creating Dynamics 365 Finance & Operations (D365 F&O, AX7) X++ elements as metadata XML - tables, fields (also in table extensions), EDTs, relations, setup forms and their patterns, RunBase/RunBaseBatch classes and other periodic operations, extensions, Chain of Command and event handler classes, menu items and privileges. Use this before writing the XML of any of these, even when the user only says "create a table for X", "add a field", or "make a job that updates Y".
 ---
 
 # D365 X++ element conventions
@@ -14,8 +14,9 @@ Defaults for new elements, taken from the TRUDUtils Visual Studio add-in that ge
 - **Table design: ask when in doubt.** If the request leaves a table, field, index or relation open (which table, type or size, mandatory, key, relation target, per company), ask once, with your proposed default for each point. This skill's defaults aren't doubts.
 - **No labels unless asked.** Write literal text in `Label`, `HelpText`, `Caption` and X++ strings (`info("...")`, `checkFailed("...")`). Don't create label files or use label IDs (not even `@SYS` ones) unless the user asks for labels.
 - **No trivial comments in X++:** none that repeat the code (`// Find the record`), no `///` headers that only restate the signature. The comments in the `references/` templates are notes for you, not code to copy.
+- **One return point per method:** a result variable (`boolean ret = true;`) instead of early returns.
 - **Security errors: stop and ask.** The skill is for dev VMs with full rights. On access denied or a permission, policy or login error, report it and ask; don't work around it, unless the user or CLAUDE.md says how.
-- **Reuse existing extensions.** Before creating `<Element>.<Model>` or an extension class, look in the model folder for one (`AxTableExtension\SalesTable.*.xml`; a class with `[ExtensionOf(tableStr(SalesTable))]`, or `d365-xpp-xref -ExtensionsOf`) and add to it.
+- **Reuse existing extensions.** Before creating `<Element>.<Model>` or an extension class, look in the model folder for one (`AxTableExtension\SalesTable.*.xml`; a class with `[ExtensionOf(tableStr(SalesTable))]`, or the *Extension and handler classes* query of `d365-xpp-xref`) and add to it.
 - **XML:** copy the root element (with its `xmlns` attributes) and the property order from a standard element of the same type. Element order and namespaces matter: forms use `xmlns="Microsoft.Dynamics.AX.Metadata.V6"` and menu items `xmlns="Microsoft.Dynamics.AX.Metadata.V1"` on the root, while tables, EDTs, classes and privileges have none. Anything misplaced is silently ignored; `d365-xpp-compile` reports it as `[ignored]`.
 - **After writing:** add the elements to the project and build it (`d365-xpp-compile`). The build syncs the project's new or changed tables, views and data entities; a change that needs a wider sync (for example an EDT used by tables outside the project) needs Visual Studio's *Synchronize database*: say so.
 
@@ -46,7 +47,7 @@ A setup table (code + description) comes with its EDT, a form, a display menu it
 - **Setup table → simple list** form (`SimpleList` pattern): same name as the table, `Caption` = table label, root data source `InsertIfEmpty` No, action pane, quick filter, grid of the `Overview` field group.
 - **List and details** (`SimpleListDetails-Grid`, "tabular") when the record has more fields than fit in a grid row, or lines.
 - **Read `references/forms.md`** for both layouts before writing the form XML.
-- Then **check the form** with `<skill-dir>\scripts\Invoke-XppFormPattern.ps1 -Form <form .xml>`; `-Apply` stamps every property the patterns enforce (Style, WidthMode, ArrangeMethod, PatternVersion...). The compiler doesn't check patterns.
+- Then **check the form** with the `Invoke-XppFormPattern` helper (see *Helpers*): `-Form <form .xml>`; `-Apply` stamps every property the patterns enforce (Style, WidthMode, ArrangeMethod, PatternVersion...). The compiler doesn't check patterns.
 
 ## RunBase classes
 
@@ -66,22 +67,32 @@ For a periodic job, a dialog operation, a data update or a file import, write a 
 | Form data source / data field / control | `<Form>Form_<DataSource>DS_<Model>_Extension`, `<Form>Form_<DataSource>DS_<Field>_<Model>_Extension`, `<Form>Form_<Control>_<Model>_Extension` |
 | Event handler class | `<Element>_<Model>_EventHandler`, form: `<Form>Form_<Model>_EventHandler` |
 
-Class names are limited to 80 characters; if longer, use the prefix instead of the model name. Extension classes are `final`. For the code inside them (Chain of Command, event handlers, form extensions, lookups), use `d365-xpp-extensions`.
+Class names are limited to 80 characters; if longer, use the prefix instead of the model name. Extension classes are `final`. One event handler class per element (form, table, class): don't mix handlers for several elements in one class. For the code inside them (Chain of Command, event handlers, form extensions, lookups), use `d365-xpp-extensions`.
 
 ## Menu items and privileges
 
 - **Menu item:** name = the object's name; display for a form, action for a class, output for a report. `Label` = form caption or class `description()`. `HelpText` "Set up <label>" for a setup form, "<label> operation" for a class.
-- **Privileges:** `<MenuItem>View` (entry point `Grant` with `Read` Allow) and `<MenuItem>Maintain` (`Grant` with `Correct`, `Create`, `Delete`, `Read` and `Update` all Allow). Labels "<menu item label> view" / "<menu item label> maintain". An action menu item usually needs only the Maintain privilege. A data entity is granted under `DataEntityPermissions` (`IntegrationMode` All). Add privileges to a duty or role only when asked.
+- **Privileges:** `<MenuItem>View` (entry point `Grant` with `Read` Allow) and `<MenuItem>Maintain` (`Grant` with `Correct`, `Create`, `Delete`, `Read` and `Update` all Allow). Labels "<menu item label> view" / "<menu item label> maintain". An action menu item usually needs only the Maintain privilege. A data entity gets one privilege, `<Entity>Maintain`, granting `Correct`, `Create`, `Delete`, `Read` and `Update` under `DataEntityPermissions` (`IntegrationMode` All); no separate View privilege unless the user asks. Add privileges to a duty or role only when asked.
 
-## Scripts
+## Helpers
 
-`<skill-dir>\scripts\Invoke-XppFormPattern.ps1` uses the platform's own pattern engine (the form designer's "Apply pattern"). It finds `PackagesLocalDirectory` with `d365-xpp-compile`'s `XppCommon.ps1` (`-PackagesDir` overrides). Windows PowerShell 5.1; from Bash use `powershell.exe -NoProfile -ExecutionPolicy Bypass -File ...`.
+A helper is a Windows PowerShell 5.1 script that you write from its spec in `references/` and then reuse.
+
+- **Location:** `%USERPROFILE%\.d365-xpp\helpers\<HelperName>.ps1`, unless CLAUDE.md names another helper folder (for example a team folder in the repository); a helper found there is used as it is.
+- **Revision:** a spec starts with `Spec revision: <n>`; the helper's first line is `# <HelperName> - spec revision <n>`. If the helper is missing or its revision differs from the spec, write it from the spec (tell the user the path) and run the spec's acceptance checks before relying on it. Only the latest revision matters; keep nothing older.
+- **Bugs:** if you find and fix a bug in a helper while using it, tell the user that the spec needs the same fix.
+- **Rules:** Windows PowerShell 5.1 syntax only, ASCII-only source, a short structured report you can act on (no raw logs), exit codes 0 = OK, 1 = problems found, 2 = setup failure. Logs, state and scratch output go under `%TEMP%`.
+- From Bash, run a helper with `powershell.exe -NoProfile -File "<helper>" <arguments>`. If the execution policy blocks a local script, tell the user rather than changing the policy.
+
+### `Invoke-XppFormPattern` (spec: `references/Invoke-XppFormPattern.md`)
+
+Runs the platform's own pattern engine, the code behind the form designer's *Apply pattern*.
 
 | Call | What it does |
 |---|---|
 | `-Pattern SimpleListDetails-Grid` | Prints the control tree the pattern requires: type, required/optional, "many", sub-patterns, enforced property values. |
 | `-List` | Lists the active patterns. |
-| `-Form <form .xml>` | Checks the design and every sub-pattern container: missing required controls, controls the pattern doesn't allow, property values that differ. |
-| `-Form <form .xml> -Apply` | Applies the patterns and saves the form. Saves nothing if the control structure doesn't match. `-Pattern <name>` sets the design pattern first. |
+| `-Form <form .xml>` | Checks the design and every sub-pattern container: missing required controls, controls the pattern doesn't allow, property values that differ. Reads only. |
+| `-Form <form .xml> -Apply` | Applies the patterns and saves the form, in the Visual Studio file format, with its compiler-cache entry. Saves nothing if the control structure doesn't match. `-Pattern <name>` sets the design pattern first. |
 
-Exit codes: 0 = OK, 1 = the form doesn't match, 2 = setup failure. The analyzer matches controls by type and order, so a missing control can be reported on its neighbour; compare with the `-Pattern` tree. After `-Apply`, run `Add-XppProjectItem.ps1` as for any edited element.
+Exit codes: 0 = OK, 1 = the form doesn't match, 2 = setup failure. The form path may be under PackagesLocalDirectory or in the repository whose package is linked there. The analyzer matches controls by type and order, not by name: a control in the wrong place shows up as missing and as not allowed, and a missing control can be reported on its neighbour; compare with the `-Pattern` tree. After `-Apply`, add the form to the project as for any edited element (`d365-xpp-compile`).

@@ -1,6 +1,6 @@
 ---
 name: d365-xpp-extensions
-description: Rules and recipes for extending standard Dynamics 365 Finance & Operations (D365 F&O, AX7) X++ code from your own model - Chain of Command wrappers ([ExtensionOf], next), pre/post, data-event and form event handlers, delegate subscribers, form, data source and control extensions, lookups (control, field, reference group, multi-select) and fields added to RunBase or SysOperation dialogs. Use this before writing or reviewing any [ExtensionOf] class or event handler class, and whenever the task changes, blocks or adds to standard behaviour - "add a check before posting", "default this field on the sales line", "filter this lookup", "add a field to this dialog", "hide this button on the form", "why is my extension not called", "review this extension" - even when the user doesn't say Chain of Command, CoC or extension.
+description: Tested rules and recipes for extending standard Dynamics 365 Finance & Operations (D365 F&O, AX7) X++ code - Chain of Command wrappers, pre/post, data-event and form event handlers, delegate subscribers, form, data source and control extensions, lookups and fields added to RunBase or SysOperation dialogs. Use this before writing or reviewing any [ExtensionOf] or event handler class, and whenever a task changes, blocks or adds to standard behaviour - "add a check before posting", "default this field on the sales line", "filter this lookup", "add a field to this dialog", "why is my extension not called", "review this extension" - even when the user doesn't say Chain of Command or extension.
 ---
 
 # D365 X++ extensions
@@ -18,7 +18,7 @@ Other skills in this plugin cover the rest: `d365-xpp-conventions` for the names
 ## Steps
 
 1. **Read the base method** in the standard `Ax*.xml`: signature, access modifier and attributes (`[Hookable(false)]`, `[Wrappable(false)]`, `[Replaceable]`, `final`). `[Hookable(false)]` is common, so check it before you plan a wrapper. Visual Studio doesn't list the methods nested in a form that can be wrapped; take those from the form's XML or from [Forms](#forms).
-2. **Find the extension class the model already has** for the target and add to it: one extension class per target and concern. Use `d365-xpp-xref` (`-ExtensionsOf`), or search the model's `AxClass` folder, case-insensitive, for `ExtensionOf\(\s*tableStr\(\s*SalesLine\s*\)` (real code has `tablestr`, `Classstr`, `FormDataSourcestr`).
+2. **Find the extension class the model already has** for the target and add to it: one extension class per target and concern. Use the *Extension and handler classes* query of `d365-xpp-xref`, or search the model's `AxClass` folder, case-insensitive, for `ExtensionOf\(\s*tableStr\(\s*SalesLine\s*\)` (real code has `tablestr`, `Classstr`, `FormDataSourcestr`).
 3. **Pick the mechanism** ([next section](#pick-the-mechanism)).
 4. **Write it.**
    - Class names come from `d365-xpp-conventions` (*Extensions*). Every method and field you add gets the prefix.
@@ -57,8 +57,6 @@ Other skills in this plugin cover the rest: `d365-xpp-conventions` for the names
 
 - Copy the base access modifier. A `public` wrapper of a `protected` method is error `ChainOfCommandMethodAccessModifierMismatch`.
 - Drop default parameter values: `public void create(boolean _append)`. Keeping `= false` is a compile error.
-- Keep `static` on a static method.
-- Parameter names may differ from the base, and X++ is case-insensitive. Keep the base spelling anyway.
 - A method of an extension class that has the name of a public or protected base method is a wrapper and must call `next`.
 
 ### Where `next` may stand
@@ -282,6 +280,5 @@ These come from Microsoft's documentation, standard source, or production code t
 - `unchecked (Uncheck::XDS)`: it compiles and runs; its effect on a policy wasn't checked.
 - `[SysClientCacheDataMethod]`: the default was read from the attribute's source.
 - The answering rules for `EventHandlerResult` and `EventHandlerRejectResult`, the `cancelled()` getter, and throwing from a `Clicked` or `ValidatingDelete` handler.
-- A wrapper whose parameter names differ from the base.
 - The `jumpRef` registration and the cross-company lookup in the reference files.
 - A report data provider extension was run in X++ only; nothing was rendered in SSRS.

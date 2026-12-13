@@ -25,26 +25,6 @@ public class ABCVehicleBrandUpdate extends RunBaseBatch implements BatchRetryabl
     #endmacro
 }
 
-public static ABCVehicleBrandUpdate construct()
-{
-    return new ABCVehicleBrandUpdate();
-}
-
-public static ClassDescription description()
-{
-    return "Update vehicle brands";
-}
-
-public static void main(Args _args)
-{
-    ABCVehicleBrandUpdate runObject = ABCVehicleBrandUpdate::construct();
-
-    if (runObject.prompt())
-    {
-        runObject.runOperation();
-    }
-}
-
 public Object dialog()
 {
     DialogRunbase dialog = super();
@@ -60,33 +40,6 @@ public boolean getFromDialog()
     newBrandId = dlgNewBrandId.value();
 
     return super();
-}
-
-public ABCVehicleBrandId parmNewBrandId(ABCVehicleBrandId _newBrandId = newBrandId)
-{
-    newBrandId = _newBrandId;
-    return newBrandId;
-}
-
-public container pack()
-{
-    return [#CurrentVersion, #CurrentList];
-}
-
-public boolean unpack(container _packedClass)
-{
-    Version version = RunBase::getVersion(_packedClass);
-
-    switch (version)
-    {
-        case #CurrentVersion:
-            [version, #CurrentList] = _packedClass;
-            break;
-
-        default:
-            return false;
-    }
-    return true;
 }
 
 public boolean canGoBatch()
@@ -117,9 +70,13 @@ public void run()
 }
 ```
 
-- `#CurrentList` lists the members that are saved between runs (usually every dialog parameter). Raise `CurrentVersion` when the list changes.
+The standard methods, written the usual way:
+
+- `static construct()`; `static description()` returning the literal label (also the menu item label); `static main(Args)`: `construct()`, then `runOperation()` if `prompt()` returns true.
+- A `parm<Name>` method per dialog parameter.
+- `pack()` returns `[#CurrentVersion, #CurrentList]`; `unpack()` restores it for `#CurrentVersion` and returns false for any other version, through a result variable. `#CurrentList` holds the members saved between runs (usually every dialog parameter); raise `CurrentVersion` when it changes.
+- A class with no dialog parameters still needs `pack`/`unpack`, but `#localmacro.CurrentList` with no members doesn't compile: drop the macro and pack only `[#CurrentVersion]`.
 - `dialog.addFieldValue(extendedTypeStr(EDT), value, "Label", "Help")`: pass label and help only when they differ from the EDT's.
-- A dialog with no parameters still needs `pack`/`unpack`: `#localmacro.CurrentList` with no members doesn't compile, so drop the macro and pack only `[#CurrentVersion]`.
 - If `canGoBatch()` returns true, `run()` must not use client-only things: form data sources of the caller, `Box::`, file downloads.
 
 ## Query part
@@ -161,6 +118,7 @@ public boolean unpack(container _packedClass)
 {
     Version     version = RunBase::getVersion(_packedClass);
     container   queryCon;
+    boolean     ret = true;
 
     switch (version)
     {
@@ -177,9 +135,9 @@ public boolean unpack(container _packedClass)
             break;
 
         default:
-            return false;
+            ret = false;
     }
-    return true;
+    return ret;
 }
 
 public void run()
@@ -202,17 +160,9 @@ public void run()
 
 ## Caller part
 
-The class runs from an action menu item on a form; `_args.record()` is the current record.
+The class runs from an action menu item on a form; `_args.record()` is the current record. Add a member `ABCVehicleBrand callerVehicleBrand` with its `parmCallerVehicleBrand` method, and in `main`:
 
 ```xpp
-    ABCVehicleBrand     callerVehicleBrand;        // in the class declaration
-
-public ABCVehicleBrand parmCallerVehicleBrand(ABCVehicleBrand _callerVehicleBrand = callerVehicleBrand)
-{
-    callerVehicleBrand = _callerVehicleBrand;
-    return callerVehicleBrand;
-}
-
 public static void main(Args _args)
 {
     ABCVehicleBrandUpdate runObject = ABCVehicleBrandUpdate::construct();

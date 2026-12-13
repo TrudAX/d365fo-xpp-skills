@@ -7,7 +7,7 @@ Common rules:
 - Form name = table name (a second form for the same table gets a suffix). `Caption` = table label. The root data source = the table, `InsertIfEmpty` No. Design `DataSource` and `TitleDataSource` = the root data source.
 - Grid columns come from the table's `Overview` field group: a group control named after the field group, with `DataGroup` set, holding one control per field. Name field controls `<Group>_<Field>`.
 - The form class is just `[Form] public class <Form> extends FormRun {}` unless the user asks for logic.
-- After writing the form, run `<skill-dir>\scripts\Invoke-XppFormPattern.ps1 -Form <file> -Apply`. It sets every property the pattern enforces (`Style`, `WidthMode`, `HeightMode`, `Width`, `FrameType`, `ColumnsMode`, `PatternVersion`...), so you only have to get the controls, their order, names and data binding right.
+- After writing the form, run the `Invoke-XppFormPattern` helper with `-Form <file> -Apply` (see *Helpers* in SKILL.md). It sets every property the pattern enforces (`Style`, `WidthMode`, `HeightMode`, `Width`, `FrameType`, `ColumnsMode`, `PatternVersion`...), so you only have to get the controls, their order, names and data binding right.
 - Form control properties follow the same strict order as all metadata XML: the base properties (`Name`, then the rest alphabetically: `AllowEdit`, `AutoDeclaration`, `HeightMode`, `Type`, `Width`, `WidthMode`...), then `FormControlExtension`, then `Controls`, then the type-specific properties alphabetically (`ButtonDisplay`, `Command`, `DataField`, `DataGroup`, `DataSource`, `NormalImage`...). A property in the wrong place is silently dropped.
 
 ## Simple list (`SimpleList`)
