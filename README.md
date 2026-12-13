@@ -20,17 +20,8 @@ The plugin contains no scripts, only Markdown. Where a skill needs a tool, such 
 
 ## Install in Claude Code
 
-In Claude Code 2.1.275 or later:
-
 ```
 /plugin install trud-d365fo-xpp --marketplace TrudAX/d365fo-xpp-skills
-```
-
-In older versions, add the marketplace first:
-
-```
-/plugin marketplace add TrudAX/d365fo-xpp-skills
-/plugin install trud-d365fo-xpp@trudax-d365fo
 ```
 
 The skills load by themselves when the task matches: the compile skill around X++ changes, the conventions skill when Claude creates elements, the extensions skill when Claude writes or reviews an extension of standard code, the process guide skill for warehouse mobile flows, the test skill when a change should be checked in the client, the cross-reference skill when you ask where an element is used, and the trace skill when you ask Claude to read an imported trace. You can also invoke them directly, for example `/trud-d365fo-xpp:d365-xpp-compile`.
