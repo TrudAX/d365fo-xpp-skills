@@ -190,10 +190,10 @@ OPTION (MAXRECURSION 0);
 
 `Find-TraceBind` names the bind values of SQL calls by column, which takes parsing the statement text; its spec is `references/Find-TraceBind.md`. Modes: `-Table` (calls on a table with chosen columns and a `-Filter`), `-Value` (where a value was bound or written as a literal) and `-TraceLineId` (all parameters of one call).
 
-- **Location:** `%USERPROFILE%\.d365-xpp\helpers\Find-TraceBind.ps1`, unless the project's CLAUDE.md names another helper folder (for example a team folder in the repository); a helper found there is used as it is.
+- **Location:** `%USERPROFILE%\.d365-xpp\helpers\Find-TraceBind.ps1`, unless the project instructions (CLAUDE.md or AGENTS.md) name another helper folder (for example a team folder in the repository); a helper found there is used as it is.
 - **Revision:** the spec starts with `Spec revision: <n>`, the helper with `# Find-TraceBind - spec revision <n>`. If the helper is missing or its revision differs, write it from the spec (tell the user the path), then run the spec's acceptance checks before relying on it. Only the latest revision matters.
 - **Rules:** Windows PowerShell 5.1 syntax, ASCII-only source, a short tab-separated report, exit codes 0 = rows found, 1 = nothing found, 2 = setup failure. It writes no files.
-- **Run:** `powershell.exe -NoProfile -File "<path>\Find-TraceBind.ps1" -TraceId 3 -Value 'WORK-000123'`, or call it with `&` from the PowerShell tool. Add `-Database` (and `-Server`) when the server has more than one Trace Parser database. If the execution policy blocks a local script, tell the user rather than changing the policy.
+- **Run:** `powershell.exe -NoProfile -File "<path>\Find-TraceBind.ps1" -TraceId 3 -Value 'WORK-000123'`, or call it with `&` from PowerShell. Add `-Database` (and `-Server`) when the server has more than one Trace Parser database. If the execution policy blocks a local script, tell the user rather than changing the policy.
 - **Bugs:** when you find and fix a bug in the helper, tell the user that the spec needs the same fix.
 
 ## Reading the output

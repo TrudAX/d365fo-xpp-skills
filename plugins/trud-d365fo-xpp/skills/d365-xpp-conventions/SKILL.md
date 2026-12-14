@@ -10,12 +10,12 @@ Defaults for new elements, taken from the TRUDUtils Visual Studio add-in that ge
 ## Before writing anything
 
 - **Task project and git branch:** set them up first, as `d365-xpp-compile` describes (*Task setup*).
-- **Prefix and model:** the ones the user or CLAUDE.md names; otherwise infer them from existing elements in the target model. Ask only if neither tells you.
+- **Prefix and model:** the ones the user or the project instructions (CLAUDE.md or AGENTS.md) name; otherwise infer them from existing elements in the target model. Ask only if neither tells you.
 - **Table design: ask when in doubt.** If the request leaves a table, field, index or relation open (which table, type or size, mandatory, key, relation target, per company), ask once, with your proposed default for each point. This skill's defaults aren't doubts.
 - **No labels unless asked.** Write literal text in `Label`, `HelpText`, `Caption` and X++ strings (`info("...")`, `checkFailed("...")`). Don't create label files or use label IDs (not even `@SYS` ones) unless the user asks for labels.
 - **No trivial comments in X++:** none that repeat the code (`// Find the record`), no `///` headers that only restate the signature. The comments in the `references/` templates are notes for you, not code to copy.
 - **One return point per method:** a result variable (`boolean ret = true;`) instead of early returns.
-- **Security errors: stop and ask.** The skill is for dev VMs with full rights. On access denied or a permission, policy or login error, report it and ask; don't work around it, unless the user or CLAUDE.md says how.
+- **Security errors: stop and ask.** The skill is for dev VMs with full rights. On access denied or a permission, policy or login error, report it and ask; don't work around it, unless the user or the project instructions say how.
 - **Reuse existing extensions.** Before creating `<Element>.<Model>` or an extension class, look in the model folder for one (`AxTableExtension\SalesTable.*.xml`; a class with `[ExtensionOf(tableStr(SalesTable))]`, or the *Extension and handler classes* query of `d365-xpp-xref`) and add to it.
 - **XML:** copy the root element (with its `xmlns` attributes) and the property order from a standard element of the same type. Element order and namespaces matter: forms use `xmlns="Microsoft.Dynamics.AX.Metadata.V6"` and menu items `xmlns="Microsoft.Dynamics.AX.Metadata.V1"` on the root, while tables, EDTs, classes and privileges have none. Anything misplaced is silently ignored; `d365-xpp-compile` reports it as `[ignored]`.
 - **After writing:** add the elements to the project and build it (`d365-xpp-compile`). The build syncs the project's new or changed tables, views and data entities; a change that needs a wider sync (for example an EDT used by tables outside the project) needs Visual Studio's *Synchronize database*: say so.
@@ -78,7 +78,7 @@ Class names are limited to 80 characters; if longer, use the prefix instead of t
 
 A helper is a Windows PowerShell 5.1 script that you write from its spec in `references/` and then reuse.
 
-- **Location:** `%USERPROFILE%\.d365-xpp\helpers\<HelperName>.ps1`, unless CLAUDE.md names another helper folder (for example a team folder in the repository); a helper found there is used as it is.
+- **Location:** `%USERPROFILE%\.d365-xpp\helpers\<HelperName>.ps1`, unless the project instructions name another helper folder (for example a team folder in the repository); a helper found there is used as it is.
 - **Revision:** a spec starts with `Spec revision: <n>`; the helper's first line is `# <HelperName> - spec revision <n>`. If the helper is missing or its revision differs from the spec, write it from the spec (tell the user the path) and run the spec's acceptance checks before relying on it. Only the latest revision matters; keep nothing older.
 - **Bugs:** if you find and fix a bug in a helper while using it, tell the user that the spec needs the same fix.
 - **Rules:** Windows PowerShell 5.1 syntax only, ASCII-only source, a short structured report you can act on (no raw logs), exit codes 0 = OK, 1 = problems found, 2 = setup failure. Logs, state and scratch output go under `%TEMP%`.

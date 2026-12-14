@@ -1,4 +1,4 @@
-Spec revision: 1
+Spec revision: 2
 
 # Invoke-XppProjectBuild
 
@@ -130,7 +130,7 @@ xppc reports the line and column of class and table code in Visual Studio's comb
 3. If the first block isn't a Declaration, don't map (print `in <file>`).
 4. Walk the blocks with the reported line number, subtracting each block's line count, until it falls inside one; the file line is that block's first file line plus the offset. Print `at <file>:<line>` and `> <the source line, trimmed>`. When the column is beyond the line's length + 1, add `  (column beyond line end - verify)` to the `at` line.
 
-Don't map form diagnostics (form code has nested data sources and controls); print `in <file>` and let Claude search the form XML for the method.
+Don't map form diagnostics (form code has nested data sources and controls); print `in <file>` and let the agent search the form XML for the method.
 
 ### Ignored-XML check (`[ignored]`)
 
@@ -193,7 +193,7 @@ The package's compiler cache mirrors its sources: `<package>\XppMetadata\<Model>
 
 Run these after writing the helper, in this order; fix the helper until they pass.
 
-1. The file parses with `[System.Management.Automation.Language.Parser]::ParseFile` without errors, has no byte above 127, and its first line is `# Invoke-XppProjectBuild - spec revision 1`.
+1. The file parses with `[System.Management.Automation.Language.Parser]::ParseFile` without errors, has no byte above 127, and its first line is `# Invoke-XppProjectBuild - spec revision 2`.
 2. `-Project <a path that doesn't exist>` prints `SETUP FAILED: ...` and exits 2.
 3. `-CheckXml` on the standard files listed under *Ignored-XML check* (in `ApplicationSuite\Foundation`) prints no `[ignored]` line and exits 0. Then copy `AxMenuItemDisplay\CustTable.xml` and `AxEdt\SalesId.xml` to a folder under `%TEMP%` and make three broken copies: the menu item without `xmlns="Microsoft.Dynamics.AX.Metadata.V1"` (one issue: the whole element is read as empty), the menu item with an extra `<ABCUnknown>1</ABCUnknown>` after `<Name>` (`not a property of AxMenuItemDisplay`), and the EDT with two adjacent properties swapped (`out of order`). Save one copy with LF line endings: it also gets `[format] ... LF line endings`. Exit code 1. Delete the folder.
 4. `-CheckOnly -Full -AllWarnings` on the task's project: the header, Checks, Compile and RESULT lines appear, the exit code matches the RESULT, and `W3SVC` and `DynamicsAxBatch` keep their status. For up to three class or table diagnostics, the `>` line holds the code the message talks about. A second run without `-Full` says `incremental`.

@@ -19,13 +19,13 @@ Visual Studio's *Find references* reads the cross-reference database that the X+
 
 ## Running a query
 
-Write the query with the Write tool to a `.sql` file in the session's scratch folder or under %TEMP%, then run it. The same line works from the PowerShell and the Bash tool:
+Write the query to a `.sql` file in the session's scratch folder or under %TEMP%, then run it. The same line works from PowerShell and from Bash:
 
 ```
 sqlcmd -S . -E -d DYNAMICSXREFDB -b -W -s "|" -i 'C:\Users\<user>\AppData\Local\Temp\xref.sql'
 ```
 
-From the Bash tool you can skip the file: put the query in a quoted heredoc, `sqlcmd -S . -E -d DYNAMICSXREFDB -b -W -s "|" <<'SQL'`, and end it with a line `SQL`.
+From Bash you can skip the file: put the query in a quoted heredoc, `sqlcmd -S . -E -d DYNAMICSXREFDB -b -W -s "|" <<'SQL'`, and end it with a line `SQL`.
 
 - **Give `-i` a backslash path.** sqlcmd also reads `/` as an option switch: `-i C:/Users/...` fails with "The -E and the -U/-P options are mutually exclusive".
 - **One query per sqlcmd call:** the queries create the temporary table `#t`.

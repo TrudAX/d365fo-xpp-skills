@@ -28,18 +28,18 @@ This skill ships specs, not scripts. Two Windows PowerShell helpers do the repea
 | `Add-XppProjectItem` | `references/Add-XppProjectItem.md` | Adds elements to the project as Visual Studio does (`-Remove` removes them, `-Create` creates the project from a sibling), and rewrites element files and the project file in the Visual Studio file format. |
 | `Invoke-XppProjectBuild` | `references/Invoke-XppProjectBuild.md` | Pre-checks, compile, labels, sync, AOS stop and start, and the report. `-CheckOnly`, `-Full`, `-Sync`, `-RemoveStaleCache`, `-AllWarnings`, `-CheckLabels`. |
 
-- **Where:** `%USERPROFILE%\.d365-xpp\helpers\<HelperName>.ps1`, unless CLAUDE.md names another helper folder (for example a team folder in the repository); a helper found there is used as it is. Below, `<helpers>` means that folder.
+- **Where:** `%USERPROFILE%\.d365-xpp\helpers\<HelperName>.ps1`, unless the project instructions (CLAUDE.md or AGENTS.md) name another helper folder (for example a team folder in the repository); a helper found there is used as it is. Below, `<helpers>` means that folder.
 - **Revision:** each spec starts with `Spec revision: <n>`, and the helper's first line is `# <HelperName> - spec revision <n>`. When the helper is missing or its revision differs from the spec, write it from the spec (tell the user the path), then run the spec's acceptance checks before relying on it; checks that need a real build or a real edit run during the first build loop. Only the latest revision matters.
 - **Writing one:** Windows PowerShell 5.1 syntax only, ASCII-only source, a short structured report (no raw logs), exit codes 0 = OK, 1 = problems found, 2 = setup failure. Logs, state and scratch files go under `%TEMP%`.
 - **Bugs:** when you find and fix a bug in a helper while using it, tell the user that the spec needs the same fix.
-- **Running:** with the PowerShell tool, `& "<helpers>\Invoke-XppProjectBuild.ps1" -Project "C:\Repos\Contoso\Projects\ABC123_Feature\ABC123_Feature\ABC123_Feature.rnrproj"`. From Bash: `powershell.exe -NoProfile -File "<helpers>\Invoke-XppProjectBuild.ps1" -Project ...`. If the execution policy blocks a local script, tell the user rather than changing the policy.
+- **Running:** from PowerShell, `& "<helpers>\Invoke-XppProjectBuild.ps1" -Project "C:\Repos\Contoso\Projects\ABC123_Feature\ABC123_Feature\ABC123_Feature.rnrproj"`. From Bash: `powershell.exe -NoProfile -File "<helpers>\Invoke-XppProjectBuild.ps1" -Project ...`. If the execution policy blocks a local script, tell the user rather than changing the policy.
 - Give build calls a tool timeout of 600000 ms: a full compile of a large package takes about 30 s, a sync about 2 minutes. If it might take longer, run it in the background and wait for it.
 
 ## Finding PackagesLocalDirectory
 
 PackagesLocalDirectory is the folder that holds `bin\xppc.exe` and one folder per package (`<Package>\Descriptor`, `<Package>\<Model>\Ax...`, `<Package>\bin`). The helpers, and the other skills of this plugin, find it in this order:
 
-1. A path the user or CLAUDE.md gives (a helper's `-PackagesDir`): used when `<path>\bin\xppc.exe` exists, otherwise an error, with no fallback.
+1. A path the user or the project instructions give (a helper's `-PackagesDir`): used when `<path>\bin\xppc.exe` exists, otherwise an error, with no fallback.
 2. The environment variable `D365_PACKAGES_DIR`, when `bin\xppc.exe` exists under it.
 3. `<drive>:\AosService\PackagesLocalDirectory` with `bin\xppc.exe` on each ready drive, in drive order; the first match wins.
 
@@ -49,9 +49,9 @@ When none matches, stop: the skill needs a CHE or VHD development VM. The Unifie
 
 Every task that creates or changes X++ elements gets its own Visual Studio project and, when the code is in git, its own branch. Questions and investigations that change nothing need neither.
 
-**Names** come from the project rules: CLAUDE.md first, otherwise the pattern of the existing projects (the repository's `Projects\` folder) and branches. Usually the ticket number plus a short description, for example project `ABC123_SalesRelease` and branch `feature/ABC123-sales-release`. If the rules need a ticket number and you don't have one, ask.
+**Names** come from the project rules: the project instructions first, otherwise the pattern of the existing projects (the repository's `Projects\` folder) and branches. Usually the ticket number plus a short description, for example project `ABC123_SalesRelease` and branch `feature/ABC123-sales-release`. If the rules need a ticket number and you don't have one, ask.
 
-1. **Project.** Use the one the user or CLAUDE.md names, or the task's existing project (Glob for `**/*ABC123*.rnrproj`). Otherwise create it with `Add-XppProjectItem -Create -Model <model>` next to the sibling projects, in Visual Studio's layout `<root>\<Name>\<Name>\<Name>.rnrproj` (the `.sln` goes in `<root>\<Name>`). The model is the one the elements live in: the `<package>\<model>\Ax...` folder of their files. The helper copies a sibling project as the template. One project per task.
+1. **Project.** Use the one the user or the project instructions name, or the task's existing project (search for `**/*ABC123*.rnrproj`). Otherwise create it with `Add-XppProjectItem -Create -Model <model>` next to the sibling projects, in Visual Studio's layout `<root>\<Name>\<Name>\<Name>.rnrproj` (the `.sln` goes in `<root>\<Name>`). The model is the one the elements live in: the `<package>\<model>\Ax...` folder of their files. The helper copies a sibling project as the template. One project per task.
 2. **Git branch,** only when the model folder is in a git repository.
    - Already on this task's branch: stay on it. Otherwise, with a clean working tree, create the task branch from the up-to-date default branch (the one the rules name, else the remote's default) and switch to it.
    - **Uncommitted changes: don't switch.** They may belong to another task. Stop and ask the user.
@@ -62,7 +62,7 @@ Every task that creates or changes X++ elements gets its own Visual Studio proje
 
 1. **Use the task's project.** If the name is a real judgement call, ask the user.
 2. **Add every element you created or modified** with `Add-XppProjectItem`, including menu items, enum extensions, label files (`AxLabelFile`) and security objects. Don't add elements you only read; remove deleted or renamed ones with `-Remove`. Don't edit the `.rnrproj` by hand.
-   - Run it after editing element files even when the element is already in the project: the Write tool saves LF line endings, and the helper restores the Visual Studio format so the git diff stays clean.
+   - Run it after editing element files even when the element is already in the project: file edits usually save LF line endings, and the helper restores the Visual Studio format so the git diff stays clean.
 3. **Build** with `Invoke-XppProjectBuild`. `-CheckOnly` is fine while fixing errors.
 4. **Analyse** the report (below) and fix the cause in the element XML. Repeat steps 2 and 3.
    - If the same error survives three fix attempts, stop and explain it to the user instead of guessing further.
@@ -113,7 +113,7 @@ After a deploying build, test the change in the client with `d365-xpp-mcp-test` 
 
 - Don't run two builds of the same package at once, or while Visual Studio is building it. They share the `XppMetadata` cache and the package bin.
 - The build restarts the AOS: tell the user before building on a VM others are testing on, or use `-CheckOnly`.
-- The build needs an elevated session (Claude Code run as administrator). If the helper refuses, say so and use `-CheckOnly` until the user can run elevated.
+- The build needs an elevated session (the agent started as administrator). If the helper refuses, say so and use `-CheckOnly` until the user can run elevated.
 - A build killed halfway (a tool timeout, a closed session) can leave IIS and the batch service stopped. Check `W3SVC` and `DynamicsAxBatch` and start what was running (`iisreset /start`, then the batch service).
 - The sync state is kept per module under `%TEMP%\xppc-state`, not in the database. After a database restore, build once with `-Sync`. Deleting the state makes the next build compile the labels and sync the project's tables again.
 - The sync covers the project's tables, views and data entities. A change that needs a wider sync (an EDT's string size used by tables outside the project, or a full sync after many changes) isn't detected: use Visual Studio's *Synchronize database*.

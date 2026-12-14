@@ -32,7 +32,7 @@ The ERP MCP server of a D365 F&O environment exposes the client's forms as tools
 
 The action menu item `WHSWorkExecute` opens the mobile app emulator inside the client.
 
-- The first page is the worker sign-in (controls `UserId` and `Password`, button `Login`). Sign in only as a test worker that the user or the project's CLAUDE.md provides for this on a development or test environment, never as a real person; when there is none, ask the user. The worker's mobile menu is set on the Worker form (`WHSWorker`).
+- The first page is the worker sign-in (controls `UserId` and `Password`, button `Login`). Sign in only as a test worker that the user or the project instructions (CLAUDE.md or AGENTS.md) provide for this on a development or test environment, never as a real person; when there is none, ask the user. The worker's mobile menu is set on the Worker form (`WHSWorker`).
 - Menu buttons are named after the mobile device menu items. Every page has `OK` and `CancelExitProcess`. Process Guide flows use the action names as button names and your control names as input names (see `d365-xpp-process-guide`). Older flows use names like `WMSLocationId`, `LicensePlateId`, `ItemId`, `Qty`.
 - Combo box options are in the form state as Label/Value pairs; set the option's Value.
 - Errors and completion messages come back as labels in the page's form state.

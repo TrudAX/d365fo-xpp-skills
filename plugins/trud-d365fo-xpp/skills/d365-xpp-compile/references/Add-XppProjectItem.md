@@ -1,4 +1,4 @@
-Spec revision: 1
+Spec revision: 2
 
 # Add-XppProjectItem
 
@@ -155,9 +155,9 @@ EndProject
 
 Use a scratch root under `%TEMP%` and delete it at the end. Use `-NoNormalize` whenever the elements are real files of the model, so the checks change nothing in the repository.
 
-1. The file parses with `[System.Management.Automation.Language.Parser]::ParseFile` without errors, has no byte above 127, and its first line is `# Add-XppProjectItem - spec revision 1`.
+1. The file parses with `[System.Management.Automation.Language.Parser]::ParseFile` without errors, has no byte above 127, and its first line is `# Add-XppProjectItem - spec revision 2`.
 2. `-Create` `<scratch>\HelperCheck\HelperCheck\HelperCheck.rnrproj` with the task's model, `-Template` one of the repository's projects, and `-Element` one class and one EDT of that model that exist (another type when the model has no EDT), with `-NoNormalize`. Check: the `.rnrproj` has no BOM, only CRLF line breaks and no final line break; its `ProjectGuid` is new; `Name`, `RootNamespace` and `Model` are right; none of the template's items is left; the class and EDT items and their two folders are in Visual Studio's layout (compare the indentation with the template); `<scratch>\HelperCheck\HelperCheck.sln` starts with a BOM and an empty line and names the project path and its GUID in upper case.
 3. Run the same command again: both elements print `exists`, and the file is byte-for-byte unchanged.
 4. `-Remove` the class: `removed`; again: `absent`. Add the model's label file, if it has one, with `-NoNormalize`: the `AxLabelFile` item and its `.label.txt` item appear; `-Remove` it: both go.
 5. `-Create` `<scratch2>\Bare\Bare\Bare.rnrproj` in an empty scratch root: the built-in structure, valid XML, three `PropertyGroup`s, two `Import`s, the newest targets file name.
-6. On first real use, after the Write tool saved an element file: the helper prints `fixed ... LF line endings`, and `git diff` of that file shows only the real change.
+6. On first real use, after an element file was saved with LF line endings: the helper prints `fixed ... LF line endings`, and `git diff` of that file shows only the real change.

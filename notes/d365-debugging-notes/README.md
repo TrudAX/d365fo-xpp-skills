@@ -7,6 +7,7 @@ Short findings from real investigations with an AI agent on D365FO environments.
 - **OData paging needs `$orderby`.** Reading a whole entity through `@odata.nextLink` pages without `$orderby` returns the right total, but some rows twice and others not at all. Order by the entity key, and check that the number of distinct keys equals the number of rows.
 - **MCP entity SQL** (`data_find_entities_sql` of the ERP MCP server) works on data entities, not tables: entity set names, aliases required, numeric enum values (the result adds `_Label` columns). No `IN`, `HAVING`, scalar subqueries or CTEs, and only the fields the entity exposes. A count over a very large entity hits the server's 60 s timeout, so filter. See [d365mcp-proxy/MCP-REFERENCE.md](../d365mcp-proxy/MCP-REFERENCE.md).
 - **Partial database copies.** A copy that keeps only the newest rows of big tables can miss `InventDim` records that open `InventSum` or `WHSInventReserve` rows still reference. Warehouse logic (location directives, on-hand by license plate) then can't see that stock, and a flow that works on the source fails on the copy. Copy every `InventDim` referenced by `InventSum` with `Closed = 0`, or check for orphans first.
+- **Table properties aren't in the database.** Whether a table has *Allow row version change tracking* (for example after a table extension changed it) doesn't show in its columns. Check the deployed metadata from X++: `new DictTable(tableName2Id('<Table>')).allowRowVersionChangeTracking()`.
 
 ## Warehouse waves
 
@@ -24,6 +25,6 @@ Short findings from real investigations with an AI agent on D365FO environments.
 
 - Compile errors leave `Status` at "Not run", with "Line x, position y" in the messages; run-time errors give "Failed".
 - Results of 90,000 characters and scripts that run over two minutes came back fine. Keep scripts light anyway on shared environments, and read-only unless asked: every run is logged.
-- Not supported: the `sleep()` function, `firstonly40` (use `firstonly`, `firstonly10`, `firstonly100` or `firstonly1000`). One build rejected `catch (System.Exception ex)`; a plain `catch` worked.
+- Not supported: the `sleep()` function, `foreach` (loop over a container with `conPeek`), `firstonly40` (use `firstonly`, `firstonly10`, `firstonly100` or `firstonly1000`). One build rejected `catch (System.Exception ex)`; a plain `catch` worked.
 - For structured output, build a `Newtonsoft.Json.Linq.JArray` or `JObject` and return `ToString(Newtonsoft.Json.Formatting::None, null)`.
 - Use it when no entity exposes the data (for example `WHSReplenWorkLink` or wave execution internals) or when the answer needs X++ logic. For plain reads, SQL or the entity tools are faster.
