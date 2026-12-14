@@ -41,7 +41,7 @@ Besides the requirements above, this software lets the AI agent do more of a D36
 | Software | Purpose |
 |---|---|
 | [Claude in Chrome](https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn) (extension for Google Chrome) | Lets the agent use web pages with your own sign-ins: the D365 client, LCS, Azure DevOps, the ticket system. On a development VM it also reaches the local D365 MCP route through the signed-in browser session ([notes/d365mcp-local-vhd](notes/d365mcp-local-vhd)). |
-| D365 ERP MCP server | Form and data tools to test a change in a running environment, used by `d365-xpp-mcp-test`. It's part of D365 and is set up in each environment. The agent reaches it through the browser route above on a development VM, and through a stdio proxy that signs in with the Azure CLI on cloud sandboxes ([notes/d365mcp-proxy](notes/d365mcp-proxy)). |
+| D365 ERP MCP server | Form and data tools to test a change in a running environment, used by `d365-xpp-mcp-test`. It's part of D365 and is set up in each environment. The agent reaches it through the browser route above on a development VM. On cloud sandboxes it connects through a proxy that adds the sign-in token: the stdio proxy [claude-code-d365fo-mcp](https://github.com/axpolik/claude-code-d365fo-mcp), which uses your Azure CLI sign-in, or the local HTTP proxy in [notes/d365mcp-proxy](notes/d365mcp-proxy), for an Entra app registration with a client secret. |
 | [MXT X++ interpreter](https://github.com/TrudAX/MXTXppInterpreter) | Runs X++ scripts in an environment, to check data or logic without deploying code ([notes/d365-debugging-notes](notes/d365-debugging-notes)). It's a D365 model, deployed once to each environment where scripts should run. |
 | [LibreOffice](https://www.libreoffice.org/) | Creates Word and Excel files, such as a design document or a list of records to review. A Node.js script writes the content as a flat ODF file (`.fodt`, `.fods`), and LibreOffice converts it to `.docx` or `.xlsx`, calculates the formulas, and exports PDF, PNG or CSV to check the layout and the values. |
 
@@ -51,8 +51,9 @@ Ask the agent, or let it install one when a task needs it.
 
 | Software | Purpose |
 |---|---|
-| Node.js | Runs the MCP proxy for cloud sandboxes and the scripts that write Word and Excel files. |
-| Azure CLI | Signs in to Azure for the MCP proxy and for Azure DevOps REST calls. You sign in with `az login`. |
+| Node.js | Runs the stdio MCP proxy and the scripts that write Word and Excel files. |
+| Python | Runs the HTTP MCP proxy in [notes/d365mcp-proxy](notes/d365mcp-proxy), and the scripts of [Anthropic's document skills](https://github.com/anthropics/skills) for Word, Excel and PDF files, with Python packages such as `openpyxl` and `pypdf`. |
+| Azure CLI | Signs in to Azure for the stdio MCP proxy and for Azure DevOps REST calls. You sign in with `az login`. |
 | GitHub CLI | Creates and reviews pull requests in GitHub repositories. You sign in with `gh auth login`. |
 
 ## Adding skills
