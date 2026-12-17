@@ -67,6 +67,7 @@ Every task that creates or changes X++ elements gets its own Visual Studio proje
 4. **Analyse** the report (below) and fix the cause in the element XML. Repeat steps 2 and 3.
    - If the same error survives three fix attempts, stop and explain it to the user instead of guessing further.
 5. **Run a full build (`-Full`, without `-CheckOnly`)** before you tell the user you're done or test the change, and after renaming or deleting elements or changing method signatures or other shared APIs.
+   - **New elements don't exist for the AOS until a full build.** An incremental build compiles them and reports SUCCEEDED, but it doesn't write the runtime metadata (`<Package>\bin\*.md`). The client then says "The specified class '...' does not exist" or "The menu item with name ... does not exist".
    - Incremental builds only recompile changed elements. A caller broken by your signature change shows up **only** in a full build, as an `[other]` error.
    - After renames or deletes, add `-RemoveStaleCache`. Otherwise the old type stays in the compiler cache (`<Package>\XppMetadata`) and can hide those errors.
    - `-Sync` forces the sync of the project's tables, views and entities, for example after a database restore.
@@ -101,7 +102,25 @@ RESULT: FAILED - ...
 - **`DEPLOY PROBLEMS`** are label compile or sync errors (logs in `%TEMP%\xppc-logs\<module>`). A sync error usually means a table change the database can't take as is, for example a shorter field or a new unique index on duplicate data.
 - **Warnings** are listed for project elements only (`-AllWarnings` lists the rest). Fix the ones your change introduced and leave existing ones unless asked. Incremental builds report warnings only for recompiled elements; use `-Full` to see all of them.
 - **`line/col`** are the numbers Visual Studio's code editor shows. For classes and tables, `at file:line` gives the exact XML line; a `(column beyond line end - verify)` note means the mapping may be off. For forms, search the form XML for the method.
-- For X++-specific monikers and their usual fixes, read `references/xpp-compile-errors.md`.
+- **A type or method that does exist is reported as missing** (`ClassDoesNotExist`, `ClassDoesNotContainMethod`): its package, or the package of the extension that adds it, isn't in this package's `ModuleReferences`. Ask the user before adding a package reference.
+- **Chain of Command and event handler errors:** follow `d365-xpp-extensions`.
+
+## Full sync and dropped tables
+
+The build syncs only the project's elements. A wider sync is needed after an EDT's string size changed, after pulling many changes, or after a database restore. It can run from the command line, like Visual Studio's *Synchronize database*. **Ask the user first:** a full sync takes 15 minutes or more on a large database, the AOS is down meanwhile, and it drops tables that are no longer in the metadata, with their data.
+
+1. Build without errors first. The sync reads the compiled metadata, not the XML.
+2. Stop the batch service and IIS if they run (`iisreset /stop`), and start again only what you stopped.
+3. Run it in the background, with the output in a log file:
+
+```
+& "<PackagesLocalDirectory>\bin\SyncEngine.exe" -syncmode=fullall "-metadatabinaries=<PackagesLocalDirectory>" "-connect=Data Source=localhost;Initial Catalog=AxDB;Integrated Security=True;Enlist=True;Application Name=SyncEngine" -fallbacktonative=False
+```
+
+4. **Read the log, not only the exit code:** the engine continues on errors by default. Search for `error|fail|exception`, and leave out lines that start with `Schema has not changed` or `Syncing Table` (they contain table names) and the `Log level - Warning` lines, of which about a thousand are normal.
+
+- **Selected tables and views:** `-syncmode=partiallist -synclist=T1,T2` instead of `fullall`.
+- **Drop tables whose elements you deleted,** without a full sync: `-syncmode=drop -droplist=T1,T2` (about 25 s). The rows in `SQLDICTIONARY` and `TABLEIDTABLE` stay.
 
 ## Reporting back
 
@@ -116,10 +135,10 @@ After a deploying build, test the change in the client with `d365-xpp-mcp-test` 
 - The build needs an elevated session (the agent started as administrator). If the helper refuses, say so and use `-CheckOnly` until the user can run elevated.
 - A build killed halfway (a tool timeout, a closed session) can leave IIS and the batch service stopped. Check `W3SVC` and `DynamicsAxBatch` and start what was running (`iisreset /start`, then the batch service).
 - The sync state is kept per module under `%TEMP%\xppc-state`, not in the database. After a database restore, build once with `-Sync`. Deleting the state makes the next build compile the labels and sync the project's tables again.
-- The sync covers the project's tables, views and data entities. A change that needs a wider sync (an EDT's string size used by tables outside the project, or a full sync after many changes) isn't detected: use Visual Studio's *Synchronize database*.
+- The sync covers the project's tables, views and data entities. A change that needs a wider sync (an EDT's string size used by tables outside the project, or a full sync after many changes) isn't detected: see [Full sync and dropped tables](#full-sync-and-dropped-tables).
 - "No diagnostics log was written" means xppc itself failed; its console output is in the report and in `xppc.out.txt` in the log folder. Usual causes are a concurrent build or low disk space.
 - A sudden burst of errors in unrelated elements (unresolved .NET types) means the package's own `bin` folder is incomplete: run one `-Full` build.
 - `xppc` always compiles the whole package; its `-classes=` filter is accepted and ignored. Its `-modelmodule` is the package folder name, which isn't always the descriptor's `ModelModule`.
-- The build doesn't update the cross-reference database, so `d365-xpp-xref` doesn't see your changes until Visual Studio builds them with cross references.
+- The build doesn't update the cross-reference database, so `d365-xpp-xref` doesn't see your changes until you update it (that skill's *Updating the database*) or Visual Studio builds them with cross references.
 - **.NET types:** a local xppc resolves any assembly in `PackagesLocalDirectory\bin`, but the Azure DevOps pipeline build only has the assemblies that some package declares as a reference (`<Package>\<Model>\AxReference\<Assembly>.xml`). A local build can pass while the pipeline fails with "Referenced assembly '...' failed to load". Before using a .NET type in X++, check that its assembly has an `AxReference` in the model's package or a package it references (`Descriptor\<Model>.xml` → `ModuleReferences`), and that the public signatures you call don't expose types from other assemblies. If none does, ask the user before adding a reference.
-- Without `-CheckLabels`, xppc does **not** check label references: an unknown `@ABC:Foo` compiles and shows up raw in the UI. When you add labels, check them in `<model>\AxLabelFile\LabelResources\en-US\<File>.en-US.label.txt` (`Id=Text` lines, comment lines start with a space and `;`), or build with `-CheckLabels`. Its output is noisy on legacy code that references label files missing from the box.
+- Without `-CheckLabels`, xppc does **not** check label references: an unknown `@ABC:Foo` compiles and shows up raw in the UI. When you add labels, check them in `<model>\AxLabelFile\LabelResources\en-US\<File>.en-US.label.txt` (`Id=Text` lines, comment lines start with a space and `;`; UTF-8 with BOM, CRLF), or build with `-CheckLabels`. Its output is noisy on legacy code that references label files missing from the box.

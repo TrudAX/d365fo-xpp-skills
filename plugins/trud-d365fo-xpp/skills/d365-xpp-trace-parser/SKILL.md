@@ -7,14 +7,26 @@ description: Read a D365 F&O (AX7) trace imported into a Trace Parser SQL databa
 
 Trace Parser imports a trace into an ordinary SQL Server database: every X++ call, every SQL statement that reached the database and, when the trace was captured with SQL parameter values, the values each statement bound. Questions like "which code set `WorkTemplateCode` on this record?" take hours in the Trace Parser UI and seconds in SQL: find the statement that wrote the value, then its X++ call stack, then read those methods in the source.
 
-Everything here reads the database with `SELECT` only. The schema and more queries are in `references/trace-schema.md`. The recipes, the helper spec and the facts below were run and checked on a Trace Parser 7.0 database holding a 2.7-million-line wave-processing batch trace and an interactive form trace.
+Everything here except the import reads the database with `SELECT` only. The schema and more queries are in `references/trace-schema.md`. The recipes, the helper spec and the facts below were run and checked on a Trace Parser 7.0 database holding a 2.7-million-line wave-processing batch trace and an interactive form trace.
 
 ## Before you start
 
 - **The trace must include SQL parameter values** (Settings > Trace: *Include SQL parameter values*). Without it the statements are there, but no values.
-- **It must be imported into a Trace Parser database** (Trace Parser desktop app: open or capture the trace, *Stop and Import*).
+- **It must be imported into a Trace Parser database,** in the Trace Parser desktop app or [from the command line](#importing-a-trace).
 - **Have the X++ source of the same code version** (`PackagesLocalDirectory`): the trace gives method names, not code.
 - Ask the user what they already know: the record (work id, order number, RecId), the field, and which trace (name or time).
+
+## Importing a trace
+
+From PowerShell (Git Bash rewrites arguments that start with `/`), into an existing Trace Parser database:
+
+```
+& "C:\Program Files (x86)\Microsoft Dynamics Trace Parser\Microsoft.Dynamics.AX.Tracing.TraceParser.exe" /consoleonly /server=localhost /database=<trace database> "/import=<file>.etl" "/log=<log file>" | Out-String
+```
+
+- The pipe makes PowerShell wait for the program. Run it in the background: a 419 MB trace (18 million lines) took 17 minutes to read, and then much longer to move into `TraceLines`.
+- **Don't trust the exit code or "Trace has been imported".** A failed import, such as a wrong file path, returns 0 and prints both that text and an `Error:` line, and it leaves an empty row in `Traces`. Check the output for `Error:`.
+- **You can query before the import ends.** While the rows are moving, `dbo.StageTraceLines` already holds every line, with the same columns as `TraceLines`, and `MethodNames`, `QueryStatements` and `QueryBindParameters` are filled. Run the recipes on it, with `WITH (NOLOCK)`.
 
 ## Running the queries
 
@@ -213,4 +225,5 @@ OPTION (MAXRECURSION 0);
 - **Direct SQL is scrubbed.** Statements run through the `Statement` class appear as `<SCRUBBED DIRECT SQL QUERY>`; their bind values can still be there.
 - **SQL lines vs X++ lines.** SQL statements are trace lines with `CallTypeId = 64` and carry the bind values; X++ methods are `CallTypeId = 8`. The X++ method that issued a statement also carries its statement hash, so don't count both when you count executions.
 - **Reads that never reached the database leave no SQL line.** A `find` served from the record cache, or a select the cache answered, shows only as an X++ call. The X++ line's `DatabaseCalls` counts the statements under it: when it is 0, the data came from a cache.
+- **Millions of `Execution time use of reflection.` events** made up almost all of one 18-million-line trace. They came from X++ creating a record buffer per row in a loop over 200,000 rows. When they dominate, look for the method with the highest exclusive time, not for slow SQL.
 - **Large traces are fine.** The recipes and the helper take a few seconds on a 2.7-million-line trace. Narrow with the thread, the operation, a filter and `TOP` rather than printing everything.

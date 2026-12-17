@@ -9,6 +9,19 @@ Short findings from real investigations with an AI agent on D365FO environments.
 - **Partial database copies.** A copy that keeps only the newest rows of big tables can miss `InventDim` records that open `InventSum` or `WHSInventReserve` rows still reference. Warehouse logic (location directives, on-hand by license plate) then can't see that stock, and a flow that works on the source fails on the copy. Copy every `InventDim` referenced by `InventSum` with `Closed = 0`, or check for orphans first.
 - **Table properties aren't in the database.** Whether a table has *Allow row version change tracking* (for example after a table extension changed it) doesn't show in its columns. Check the deployed metadata from X++: `new DictTable(tableName2Id('<Table>')).allowRowVersionChangeTracking()`.
 
+- **Who deleted it, and when?** `AIFCHANGETRACKINGDELETEDOBJECT` has `CHANGEDTABLEID`, `CHANGEDTABLERECID` and `DELETETIME` for deleted records of tables with change tracking. It held about 10 days in one environment. `BATCHHISTORY` then shows which job ran at that time.
+
+## Batch and data management
+
+- **A batch task that "runs" for days may never have started.** If `BATCH.STATUS = 2` (Executing) and `SESSIONIDX = 0` long after `STARTDATETIME`, the task has no session and does nothing, while its server works normally. It also blocks every later run of a recurring job. Cancel it and the next run goes through. Rare: 14 of 5.8 million tasks in two weeks.
+
+  ```sql
+  SELECT RECID, BATCHJOBID, CAPTION, SERVERID, STARTDATETIME FROM BATCH
+  WHERE STATUS = 2 AND SESSIONIDX = 0 AND STARTDATETIME < DATEADD(minute, -10, SYSUTCDATETIME());
+  ```
+
+- **Slow data export: find the slow step first.** In `DMFDEFINITIONGROUPEXECUTION`, `STARTDATETIME` to `ENDDATETIME` is the read into staging, and `WRITESTARTDATETIME` to `WRITEENDDATETIME` is the file. `TARGETSTATUS` 2 is executing, 3 error, 4 finished. When every Excel export shows seconds for staging, a long wait, and a write that ends in error after exactly 10 minutes, the Excel writer hangs: the entity isn't slow. CSV exports go on working, and restarting the data management service fixed it.
+
 ## Warehouse waves
 
 - **Waves often run in batch** (warehouse parameter *Process waves in batch*), so a trace started in the browser doesn't see them. To trace one, run `WHSPostEngine::post(WHSWaveTable::find(<waveId>))` in the traced session: it runs the wave steps in the calling session in both modes.
@@ -25,6 +38,6 @@ Short findings from real investigations with an AI agent on D365FO environments.
 
 - Compile errors leave `Status` at "Not run", with "Line x, position y" in the messages; run-time errors give "Failed".
 - Results of 90,000 characters and scripts that run over two minutes came back fine. Keep scripts light anyway on shared environments, and read-only unless asked: every run is logged.
-- Not supported: the `sleep()` function, `foreach` (loop over a container with `conPeek`), `firstonly40` (use `firstonly`, `firstonly10`, `firstonly100` or `firstonly1000`). One build rejected `catch (System.Exception ex)`; a plain `catch` worked.
+- Not supported: the `sleep()` function (use `System.Threading.Thread::Sleep(ms)`), `foreach` (loop over a container with `conPeek`), `firstonly40` (use `firstonly`, `firstonly10`, `firstonly100` or `firstonly1000`). One build rejected `catch (System.Exception ex)`; a plain `catch` worked.
 - For structured output, build a `Newtonsoft.Json.Linq.JArray` or `JObject` and return `ToString(Newtonsoft.Json.Formatting::None, null)`.
 - Use it when no entity exposes the data (for example `WHSReplenWorkLink` or wave execution internals) or when the answer needs X++ logic. For plain reads, SQL or the entity tools are faster.

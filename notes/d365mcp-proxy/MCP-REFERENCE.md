@@ -1,7 +1,7 @@
 # Dynamics 365 F&O ERP MCP Server — Reference
 
 Detailed reference for the D365 Finance & Operations ERP MCP server exposed (via the local proxy)
-to Claude Code as the server **`d365fo-perf`**. Covers the connection model, the full tool set,
+to Claude Code as the server **`d365fo`**. Covers the connection model, the full tool set,
 when each tool is called, exact parameters, and the SQL dialect.
 
 ---
@@ -15,7 +15,6 @@ when each tool is called, exact parameters, and the SQL dialect.
 | Entra tenant | `<your-entra-tenant-id>` |
 | Auth to reach it | App-only (client-credentials) bearer token, audience = base F&O URL |
 | Identity in D365 | The Entra app is mapped to a D365 user (*Sysadmin ▸ Setup ▸ Microsoft Entra ID applications*) |
-| Current identity | `Admin` / **System administrator** (`-SYSADMIN-`), default company **DAT** |
 | Allowed-clients gate | The app's client ID must be `Allowed = true` on the *Allowed MCP clients* form |
 
 **Security properties (from Microsoft's model):**
@@ -32,7 +31,7 @@ when each tool is called, exact parameters, and the SQL dialect.
 1. `POST /mcp` → `initialize` (returns `serverInfo`, capabilities, and an `mcp-session-id` header)
 2. `POST /mcp` → `notifications/initialized` (HTTP 202)
 3. `POST /mcp` → `tools/list`, then normal tool calls — all carrying the `mcp-session-id`
-- Note: `initialize` is slow here (~9–15 s). Tools appear in Claude Code as `mcp__d365fo-perf__<tool>`.
+- Note: `initialize` is slow here (~9–15 s). Tools appear in Claude Code as `mcp__d365fo__<tool>`.
 
 ---
 
@@ -65,7 +64,7 @@ The server exposes **22 tools** in four families:
 ### `get_current_user` — *(no parameters)*
 Returns the connected user's id, name, email, party id, language/locale, object id, and enabled roles.
 **Called when:** a request mentions "my / me / I / mine", or before any write, to resolve identity and
-roles rather than guessing. Here it returns `Admin` / System administrator / company `DAT`.
+roles rather than guessing.
 
 ---
 
@@ -210,7 +209,7 @@ ORDER BY cg.CustomerGroupId
 - **Company scope:** company-specific entities need `companyId`; default is the user's default company
   (`DAT`). Use `Cross-company` + `dataAreaId` in SELECT to span all companies.
 - **Enums:** SQL/WHERE uses **numeric** enum values; action parameters use enum **symbol names**.
-- **Writes are high-impact here** — the identity is System administrator. Confirm scope before any
+- **Writes are high-impact** when the mapped user is a system administrator. Confirm scope before any
   create/update/delete or form save.
 - **Performance:** `initialize` and large queries can take several seconds; the proxy sets generous
   timeouts and streams SSE.

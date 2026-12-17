@@ -13,12 +13,12 @@ Defaults for new elements, taken from the TRUDUtils Visual Studio add-in that ge
 - **Prefix and model:** the ones the user or the project instructions (CLAUDE.md or AGENTS.md) name; otherwise infer them from existing elements in the target model. Ask only if neither tells you.
 - **Table design: ask when in doubt.** If the request leaves a table, field, index or relation open (which table, type or size, mandatory, key, relation target, per company), ask once, with your proposed default for each point. This skill's defaults aren't doubts.
 - **No labels unless asked.** Write literal text in `Label`, `HelpText`, `Caption` and X++ strings (`info("...")`, `checkFailed("...")`). Don't create label files or use label IDs (not even `@SYS` ones) unless the user asks for labels.
-- **No trivial comments in X++:** none that repeat the code (`// Find the record`), no `///` headers that only restate the signature. The comments in the `references/` templates are notes for you, not code to copy.
+- **No trivial comments in X++:** none that repeat the code (`// Find the record`), no `///` headers that only restate the signature.
 - **One return point per method:** a result variable (`boolean ret = true;`) instead of early returns.
 - **Security errors: stop and ask.** The skill is for dev VMs with full rights. On access denied or a permission, policy or login error, report it and ask; don't work around it, unless the user or the project instructions say how.
 - **Reuse existing extensions.** Before creating `<Element>.<Model>` or an extension class, look in the model folder for one (`AxTableExtension\SalesTable.*.xml`; a class with `[ExtensionOf(tableStr(SalesTable))]`, or the *Extension and handler classes* query of `d365-xpp-xref`) and add to it.
 - **XML:** copy the root element (with its `xmlns` attributes) and the property order from a standard element of the same type. Element order and namespaces matter: forms use `xmlns="Microsoft.Dynamics.AX.Metadata.V6"` and menu items `xmlns="Microsoft.Dynamics.AX.Metadata.V1"` on the root, while tables, EDTs, classes and privileges have none. Anything misplaced is silently ignored; `d365-xpp-compile` reports it as `[ignored]`.
-- **After writing:** add the elements to the project and build it (`d365-xpp-compile`). The build syncs the project's new or changed tables, views and data entities; a change that needs a wider sync (for example an EDT used by tables outside the project) needs Visual Studio's *Synchronize database*: say so.
+- **After writing:** add the elements to the project and build it (`d365-xpp-compile`). The build syncs the project's new or changed tables, views and data entities; a change that needs a wider sync (for example an EDT used by tables outside the project) needs a full sync: say so (`d365-xpp-compile`, *Full sync and dropped tables*).
 
 ## New table
 
@@ -51,7 +51,7 @@ A setup table (code + description) comes with its EDT, a form, a display menu it
 
 ## RunBase classes
 
-For a periodic job, a dialog operation, a data update or a file import, write a RunBase class (not SysOperation, unless the user asks for it or the model's existing operations use it). Read `references/runbase.md` and start from its template.
+For a periodic job, a dialog operation, a data update or a file import, write a RunBase class (not SysOperation, unless the user asks for it or the model's existing operations use it). Read `references/runbase.md` first: it has the defaults for dialog parameters, a query, a caller form and a file upload.
 
 - `extends RunBaseBatch implements BatchRetryable`; `isRetryable()` returns true; `canRunInNewSession()` returns false.
 - `canGoBatch()` returns **false**, unless the user asks for batch processing or the work is long-running (many records, scheduled, recurring); then true, and `run()` must work without a client.
