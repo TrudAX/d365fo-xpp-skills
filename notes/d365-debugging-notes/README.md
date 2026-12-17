@@ -11,7 +11,7 @@ Short findings from real investigations with an AI agent on D365FO environments.
 
 - **Who deleted it, and when?** `AIFCHANGETRACKINGDELETEDOBJECT` has `CHANGEDTABLEID`, `CHANGEDTABLERECID` and `DELETETIME` for deleted records of tables with change tracking. It held about 10 days in one environment. `BATCHHISTORY` then shows which job ran at that time.
 
-## Batch, data management and throughput
+## Batch and data management
 
 - **A batch task that "runs" for days may never have started.** If `BATCH.STATUS = 2` (Executing) and `SESSIONIDX = 0` long after `STARTDATETIME`, the task has no session and does nothing, while its server works normally. It also blocks every later run of a recurring job. Cancel it and the next run goes through. Rare: 14 of 5.8 million tasks in two weeks.
 
@@ -21,7 +21,6 @@ Short findings from real investigations with an AI agent on D365FO environments.
   ```
 
 - **Slow data export: find the slow step first.** In `DMFDEFINITIONGROUPEXECUTION`, `STARTDATETIME` to `ENDDATETIME` is the read into staging, and `WRITESTARTDATETIME` to `WRITEENDDATETIME` is the file. `TARGETSTATUS` 2 is executing, 3 error, 4 finished. When every Excel export shows seconds for staging, a long wait, and a write that ends in error after exactly 10 minutes, the Excel writer hangs: the entity isn't slow. CSV exports go on working, and restarting the data management service fixed it.
-- **`SalesUpdateRemain.updateDeliverRemainder` per line gets slow on big orders.** Each call recalculates the whole order's estimate (`SalesTable.setEstimate`) when the credit limit check needs it. On a 530-line order that was about 29 s per line.
 
 ## Warehouse waves
 
