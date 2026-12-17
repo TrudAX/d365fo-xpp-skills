@@ -183,11 +183,9 @@ A query is extended declaratively (`AxQuerySimpleExtension`: data sources and ra
 
 ## Event handlers and delegates
 
-- Subscribe to a static delegate with `staticDelegateStr(C, name)` and to an instance delegate with `delegateStr(C, name)`. The other way round is a compile error.
 - Find a delegate's parameter list by searching the declaring class for `delegate void <name>`. Delegates often sit on companion classes (`FinancialDimensionValueEntityDelegates`, `SRSPrintDestinationSettingsDelegates`).
 - Answer an `EventHandlerResult` only inside your own `case`. Don't test `hasResult()` to decide, and never answer in a `default:` branch.
 - `EventHandlerRejectResult`: call `reject()` or `checkFailed("Message text")`.
-- `XppPrePostArgs.getArgNum(n)` is 1-based. Prefer `getArg(identifierStr(_name))`.
 - `FormControlCancelEventArgs`: `cancel(true)` to cancel; the getter is `cancelled()`.
 - To stop the action from a `Clicked` or `ValidatingDelete` handler, `throw error("…")` / `throw warning("…")` works.
 - Handler classes are plain `final` classes with `public static void` methods. A static handler placed in an `[ExtensionOf]` class gives warning `EventHandlerInClassExtension`.
@@ -257,18 +255,6 @@ You will meet these in existing project code. Don't copy them, and report them i
 | Two extension classes for one target | One class per target and concern. |
 | Handler named `…_Post_insert` that carries `[PreHandlerFor]` | Re-read the attribute when you copy a handler; name it after what it is. |
 | Commented-out `/* [DataEventHandler(…)] */` blocks | Dead code. Don't revive it without checking the fields it uses. |
-
-Review checklist:
-
-- Class: `final`, name ends in `_Extension`, one `[ExtensionOf]` that matches the level, no other extension class for the target.
-- Wrapper: signature equals the base without default values, `static` kept, `next` once and unconditional, its result captured and returned.
-- Fields to be saved are assigned before `next insert()` / `next update()`.
-- Added members carry the prefix.
-- Handlers: `public static void`, the right event tense, the failure written back (`setReturnValue`, `parmValidateResult`, `cancel(true)`).
-- `Lookup` handler cancels the super call; a delegate subscriber answers only its case.
-- No numeric data source index, no control or field name as a literal, no company id literal.
-- Batch state is packed; contexts are opened with `using`.
-- Full build with zero errors.
 
 ## Rules that were not run
 

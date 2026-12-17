@@ -33,7 +33,7 @@ When the agent creates X++ elements, the skill makes it apply the defaults that 
 - **Tables:** a key EDT with its table reference, the key field set up as non-editable, mandatory, and the alternate, primary, clustered and replacement key. The audit fields, row version change tracking, `CacheLookup` Found, the standard field groups plus `Overview`, and a `find` method.
 - **Fields:** an EDT for every field, labels on the EDT rather than on the field, foreign-key relations taken from the EDT, and field groups.
 - **Forms:** simple list and list-and-details (tabular grid) layouts for setup tables, plus the display menu item and View/Maintain privileges.
-- **RunBase classes:** a template with dialog parameters, a query, a caller record or file upload. It runs in batch only when that's asked for or needed.
+- **RunBase classes:** defaults for dialog parameters, a query, a caller record or file upload. It runs in batch only when that's asked for or needed.
 - **Names:** extensions, extension classes, event handler classes (one per element), menu items and privileges (one Maintain privilege for a data entity). Existing extensions in the model are reused.
 - **Code:** literal text unless you ask for labels, one return point per method, no trivial comments.
 - **Questions instead of guesses** on an unclear table design, and a stop on security errors.
@@ -42,7 +42,7 @@ The project's own conventions (the project instructions, or the existing element
 
 ### `d365-xpp-extensions`
 
-When the agent writes or reviews an extension of standard code (a Chain of Command wrapper, an event handler, a form, data source or control extension, a lookup, or a field added to a RunBase or SysOperation dialog), the skill gives it the rules that are easy to get wrong from memory, and recipes to copy: which mechanism fits, what can and can't be wrapped, where `next` may stand, when a table wrapper or data event isn't called, where a field must be assigned to be saved, the order of form events, how to stop a save, lookup and dialog recipes, patterns that compile and are wrong, and a review checklist. The rules were compiled and run on application version 10.0.39, and the skill lists the few that weren't. It runs and changes nothing by itself.
+When the agent writes or reviews an extension of standard code (a Chain of Command wrapper, an event handler, a form, data source or control extension, a lookup, or a field added to a RunBase or SysOperation dialog), the skill gives it the rules that are easy to get wrong from memory, and recipes to copy: which mechanism fits, what can and can't be wrapped, where `next` may stand, when a table wrapper or data event isn't called, where a field must be assigned to be saved, the order of form events, how to stop a save, lookup and dialog recipes, and patterns that compile and are wrong. The rules were compiled and run on application version 10.0.39, and the skill lists the few that weren't. It runs and changes nothing by itself.
 
 ### `d365-xpp-process-guide`
 

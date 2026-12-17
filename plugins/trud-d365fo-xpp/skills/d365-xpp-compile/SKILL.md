@@ -101,7 +101,8 @@ RESULT: FAILED - ...
 - **`DEPLOY PROBLEMS`** are label compile or sync errors (logs in `%TEMP%\xppc-logs\<module>`). A sync error usually means a table change the database can't take as is, for example a shorter field or a new unique index on duplicate data.
 - **Warnings** are listed for project elements only (`-AllWarnings` lists the rest). Fix the ones your change introduced and leave existing ones unless asked. Incremental builds report warnings only for recompiled elements; use `-Full` to see all of them.
 - **`line/col`** are the numbers Visual Studio's code editor shows. For classes and tables, `at file:line` gives the exact XML line; a `(column beyond line end - verify)` note means the mapping may be off. For forms, search the form XML for the method.
-- For X++-specific monikers and their usual fixes, read `references/xpp-compile-errors.md`.
+- **A type or method that does exist is reported as missing** (`ClassDoesNotExist`, `ClassDoesNotContainMethod`): its package, or the package of the extension that adds it, isn't in this package's `ModuleReferences`. Ask the user before adding a package reference.
+- **Chain of Command and event handler errors:** follow `d365-xpp-extensions`.
 
 ## Reporting back
 
@@ -122,4 +123,4 @@ After a deploying build, test the change in the client with `d365-xpp-mcp-test` 
 - `xppc` always compiles the whole package; its `-classes=` filter is accepted and ignored. Its `-modelmodule` is the package folder name, which isn't always the descriptor's `ModelModule`.
 - The build doesn't update the cross-reference database, so `d365-xpp-xref` doesn't see your changes until Visual Studio builds them with cross references.
 - **.NET types:** a local xppc resolves any assembly in `PackagesLocalDirectory\bin`, but the Azure DevOps pipeline build only has the assemblies that some package declares as a reference (`<Package>\<Model>\AxReference\<Assembly>.xml`). A local build can pass while the pipeline fails with "Referenced assembly '...' failed to load". Before using a .NET type in X++, check that its assembly has an `AxReference` in the model's package or a package it references (`Descriptor\<Model>.xml` → `ModuleReferences`), and that the public signatures you call don't expose types from other assemblies. If none does, ask the user before adding a reference.
-- Without `-CheckLabels`, xppc does **not** check label references: an unknown `@ABC:Foo` compiles and shows up raw in the UI. When you add labels, check them in `<model>\AxLabelFile\LabelResources\en-US\<File>.en-US.label.txt` (`Id=Text` lines, comment lines start with a space and `;`), or build with `-CheckLabels`. Its output is noisy on legacy code that references label files missing from the box.
+- Without `-CheckLabels`, xppc does **not** check label references: an unknown `@ABC:Foo` compiles and shows up raw in the UI. When you add labels, check them in `<model>\AxLabelFile\LabelResources\en-US\<File>.en-US.label.txt` (`Id=Text` lines, comment lines start with a space and `;`; UTF-8 with BOM, CRLF), or build with `-CheckLabels`. Its output is noisy on legacy code that references label files missing from the box.
