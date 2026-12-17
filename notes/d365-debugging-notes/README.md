@@ -21,8 +21,6 @@ Short findings from real investigations with an AI agent on D365FO environments.
   ```
 
 - **Slow data export: find the slow step first.** In `DMFDEFINITIONGROUPEXECUTION`, `STARTDATETIME` to `ENDDATETIME` is the read into staging, and `WRITESTARTDATETIME` to `WRITEENDDATETIME` is the file. `TARGETSTATUS` 2 is executing, 3 error, 4 finished. When every Excel export shows seconds for staging, a long wait, and a write that ends in error after exactly 10 minutes, the Excel writer hangs: the entity isn't slow. CSV exports go on working, and restarting the data management service fixed it.
-- **Picking lists that don't get faster with more threads.** Each picking list line creates a `WMSOrder`, whose id comes from a number sequence. Without preallocation (`NUMBERSEQUENCETABLE.FETCHAHEAD = 0`), every line locks the same row. One environment stayed flat at 3,000 to 4,000 lines a minute with 67 tasks and with 168. Query Store shows it as lock waits on `SELECT ... FROM NUMBERSEQUENCETABLE WITH (UPDLOCK)`. Turn on preallocation, and compare the setting between environments: test and production can differ.
-- **"Field '<id>' must be filled in" from an integration** on a field that a number sequence fills: the sequence is probably set to *Manual*, and then it returns an empty value. Compare `NUMBERSEQUENCETABLE.MANUAL` with an environment that works. The *History* button of the number sequence form shows who changed it.
 - **`SalesUpdateRemain.updateDeliverRemainder` per line gets slow on big orders.** Each call recalculates the whole order's estimate (`SalesTable.setEstimate`) when the credit limit check needs it. On a 530-line order that was about 29 s per line.
 
 ## Warehouse waves
