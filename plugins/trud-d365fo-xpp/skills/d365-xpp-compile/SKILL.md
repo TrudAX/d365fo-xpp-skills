@@ -67,6 +67,7 @@ Every task that creates or changes X++ elements gets its own Visual Studio proje
 4. **Analyse** the report (below) and fix the cause in the element XML. Repeat steps 2 and 3.
    - If the same error survives three fix attempts, stop and explain it to the user instead of guessing further.
 5. **Run a full build (`-Full`, without `-CheckOnly`)** before you tell the user you're done or test the change, and after renaming or deleting elements or changing method signatures or other shared APIs.
+   - **New elements don't exist for the AOS until a full build.** An incremental build compiles them and reports SUCCEEDED, but it doesn't write the runtime metadata (`<Package>\bin\*.md`). The client then says "The specified class '...' does not exist" or "The menu item with name ... does not exist".
    - Incremental builds only recompile changed elements. A caller broken by your signature change shows up **only** in a full build, as an `[other]` error.
    - After renames or deletes, add `-RemoveStaleCache`. Otherwise the old type stays in the compiler cache (`<Package>\XppMetadata`) and can hide those errors.
    - `-Sync` forces the sync of the project's tables, views and entities, for example after a database restore.
