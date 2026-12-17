@@ -5,7 +5,7 @@ description: Find where a Dynamics 365 Finance & Operations (D365 F&O, AX7) X++ 
 
 # D365 X++ cross references
 
-Visual Studio's *Find references* reads the cross-reference database that the X++ compiler fills during a build (`DYNAMICSXREFDB` on the local SQL Server of a development VM). Querying it with `sqlcmd` answers "who uses this?" in a second and a few lines, where searching the XML of ApplicationSuite takes minutes and floods the context. Prefer it to Grep over `PackagesLocalDirectory` for any usage question. The queries below are read-only SELECTs with Windows authentication.
+Visual Studio's *Find references* reads the cross-reference database that the X++ compiler fills during a build (`DYNAMICSXREFDB` on the local SQL Server of a development VM). Querying it with `sqlcmd` answers "who uses this?" in a second and a few lines, where searching the XML of ApplicationSuite takes minutes and floods the context. Prefer it to Grep over `PackagesLocalDirectory` for any usage question. The queries below are read-only SELECTs with Windows authentication; only [Updating the database](#updating-the-database) writes.
 
 ## Steps
 
@@ -151,6 +151,16 @@ an.Path IN ('/Classes/SubscribesTo', '/Classes/PreHandlerFor', '/Classes/PostHan
 
 `Source` then lists the handler methods (`/Classes/<HandlerClass>/Methods/<method>`). For a delegate's subscribers (`SubscribesTo`), `@of` is the class or table that declares the delegate.
 
+## Updating the database
+
+`xppc -xrefonly` refreshes one package from its source. It writes no assembly, so the AOS can keep running. It changes `DYNAMICSXREFDB`: do it when the user asks, or offer it when the result is stale. It took about 3 minutes for a large customization package. Compile the package without errors first, and don't run it during another build of that package.
+
+```
+& "<PackagesLocalDirectory>\bin\xppc.exe" "-metadata=<PackagesLocalDirectory>" "-compilermetadata=<PackagesLocalDirectory>" -modelmodule=<Package> "-output=<an empty folder under %TEMP%>" "-referenceFolder=<PackagesLocalDirectory>" "-refPath=<PackagesLocalDirectory>\<Package>\bin" "-refPath=<PackagesLocalDirectory>\bin" -xrefonly -xrefSqlServer=localhost -xrefDbName=DYNAMICSXREFDB "-log=<log file>" "-xmlLog=<xml log file>"
+```
+
+Run it from `PackagesLocalDirectory\bin`. Compare the number of the module's names before and after (the count query under *Gotchas*).
+
 ## Path format
 
 The database holds two path formats, one per provider:
@@ -187,7 +197,7 @@ For anything else, find the path with the element path query, for example `/<Typ
 
 ## Gotchas
 
-- **The data is only as fresh as the last build that updated cross references.** Standard models come pre-filled on a development VM. For custom code, the user must build in Visual Studio with cross references enabled (or run a full build with the cross-reference option), or recent changes are missing. Say so when the result looks incomplete.
+- **The data is only as fresh as the last build that updated cross references.** Standard models come pre-filled on a development VM. For custom code, recent changes are missing until the package is built in Visual Studio with cross references, or [updated from the command line](#updating-the-database). Say so when the result looks incomplete.
 - **A model can be missing entirely.** "No extension class" or "no reference" from a model proves nothing if that model was never built with cross references. Check how many element paths it has: `SELECT COUNT(*) FROM dbo.Names n JOIN dbo.Modules m ON m.Id = n.ModuleId WHERE m.Module = N'ContosoCustomizations'`. A handful of rows (or none) means it isn't cross-referenced: search its `AxClass` folder instead.
 - **Field references don't distinguish reads from writes:** both are `TypeReference`. To tell them apart, use the Line level and open the reported lines.
 - **Stored names don't always match the AOT casing** (for example `/Classes/Runbase`). Matching is case-insensitive, so this only matters when you compare the output with file names.

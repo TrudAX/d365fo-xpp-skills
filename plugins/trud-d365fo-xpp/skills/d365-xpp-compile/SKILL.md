@@ -104,6 +104,23 @@ RESULT: FAILED - ...
 - **A type or method that does exist is reported as missing** (`ClassDoesNotExist`, `ClassDoesNotContainMethod`): its package, or the package of the extension that adds it, isn't in this package's `ModuleReferences`. Ask the user before adding a package reference.
 - **Chain of Command and event handler errors:** follow `d365-xpp-extensions`.
 
+## Full sync and dropped tables
+
+The build syncs only the project's elements. A wider sync is needed after an EDT's string size changed, after pulling many changes, or after a database restore. It can run from the command line, like Visual Studio's *Synchronize database*. **Ask the user first:** a full sync takes 15 minutes or more on a large database, the AOS is down meanwhile, and it drops tables that are no longer in the metadata, with their data.
+
+1. Build without errors first. The sync reads the compiled metadata, not the XML.
+2. Stop the batch service and IIS if they run (`iisreset /stop`), and start again only what you stopped.
+3. Run it in the background, with the output in a log file:
+
+```
+& "<PackagesLocalDirectory>\bin\SyncEngine.exe" -syncmode=fullall "-metadatabinaries=<PackagesLocalDirectory>" "-connect=Data Source=localhost;Initial Catalog=AxDB;Integrated Security=True;Enlist=True;Application Name=SyncEngine" -fallbacktonative=False
+```
+
+4. **Read the log, not only the exit code:** the engine continues on errors by default. Search for `error|fail|exception`, and leave out lines that start with `Schema has not changed` or `Syncing Table` (they contain table names) and the `Log level - Warning` lines, of which about a thousand are normal.
+
+- **Selected tables and views:** `-syncmode=partiallist -synclist=T1,T2` instead of `fullall`.
+- **Drop tables whose elements you deleted,** without a full sync: `-syncmode=drop -droplist=T1,T2` (about 25 s). The rows in `SQLDICTIONARY` and `TABLEIDTABLE` stay.
+
 ## Reporting back
 
 Say what was built and how, for example: "Full build of package ContosoCustomizations, labels compiled, ABCVehicleBrand synced, AOS restarted: 0 errors; project elements have 1 warning, pre-existing." Say so when a build was only `-CheckOnly`: then nothing is deployed and the change can't be tested yet. List any warnings your change introduced and any `[other]` errors you left alone, with the reason.
@@ -117,10 +134,10 @@ After a deploying build, test the change in the client with `d365-xpp-mcp-test` 
 - The build needs an elevated session (the agent started as administrator). If the helper refuses, say so and use `-CheckOnly` until the user can run elevated.
 - A build killed halfway (a tool timeout, a closed session) can leave IIS and the batch service stopped. Check `W3SVC` and `DynamicsAxBatch` and start what was running (`iisreset /start`, then the batch service).
 - The sync state is kept per module under `%TEMP%\xppc-state`, not in the database. After a database restore, build once with `-Sync`. Deleting the state makes the next build compile the labels and sync the project's tables again.
-- The sync covers the project's tables, views and data entities. A change that needs a wider sync (an EDT's string size used by tables outside the project, or a full sync after many changes) isn't detected: use Visual Studio's *Synchronize database*.
+- The sync covers the project's tables, views and data entities. A change that needs a wider sync (an EDT's string size used by tables outside the project, or a full sync after many changes) isn't detected: see [Full sync and dropped tables](#full-sync-and-dropped-tables).
 - "No diagnostics log was written" means xppc itself failed; its console output is in the report and in `xppc.out.txt` in the log folder. Usual causes are a concurrent build or low disk space.
 - A sudden burst of errors in unrelated elements (unresolved .NET types) means the package's own `bin` folder is incomplete: run one `-Full` build.
 - `xppc` always compiles the whole package; its `-classes=` filter is accepted and ignored. Its `-modelmodule` is the package folder name, which isn't always the descriptor's `ModelModule`.
-- The build doesn't update the cross-reference database, so `d365-xpp-xref` doesn't see your changes until Visual Studio builds them with cross references.
+- The build doesn't update the cross-reference database, so `d365-xpp-xref` doesn't see your changes until you update it (that skill's *Updating the database*) or Visual Studio builds them with cross references.
 - **.NET types:** a local xppc resolves any assembly in `PackagesLocalDirectory\bin`, but the Azure DevOps pipeline build only has the assemblies that some package declares as a reference (`<Package>\<Model>\AxReference\<Assembly>.xml`). A local build can pass while the pipeline fails with "Referenced assembly '...' failed to load". Before using a .NET type in X++, check that its assembly has an `AxReference` in the model's package or a package it references (`Descriptor\<Model>.xml` → `ModuleReferences`), and that the public signatures you call don't expose types from other assemblies. If none does, ask the user before adding a reference.
 - Without `-CheckLabels`, xppc does **not** check label references: an unknown `@ABC:Foo` compiles and shows up raw in the UI. When you add labels, check them in `<model>\AxLabelFile\LabelResources\en-US\<File>.en-US.label.txt` (`Id=Text` lines, comment lines start with a space and `;`; UTF-8 with BOM, CRLF), or build with `-CheckLabels`. Its output is noisy on legacy code that references label files missing from the box.
